@@ -1,0 +1,56 @@
+{
+  "duration_seconds": 60,
+  "mode": "real income, expanded widget, Release build",
+  "samples": [
+    {
+      "cpu_percent": 0.0,
+      "rss_mb": 71.25
+    },
+    {
+      "cpu_percent": 0.1,
+      "rss_mb": 71.25
+    },
+    {
+      "cpu_percent": 0.0,
+      "rss_mb": 71.39
+    },
+    {
+      "cpu_percent": 0.0,
+      "rss_mb": 71.36
+    },
+    {
+      "cpu_percent": 0.0,
+      "rss_mb": 71.36
+    },
+    {
+      "cpu_percent": 0.1,
+      "rss_mb": 71.36
+    },
+    {
+      "cpu_percent": 0.0,
+      "rss_mb": 71.36
+    },
+    {
+      "cpu_percent": 0.1,
+      "rss_mb": 71.36
+    },
+    {
+      "cpu_percent": 0.0,
+      "rss_mb": 68.8
+    },
+    {
+      "cpu_percent": 0.0,
+      "rss_mb": 68.8
+    },
+    {
+      "cpu_percent": 0.0,
+      "rss_mb": 68.8
+    },
+    {
+      "cpu_percent": 0.0,
+      "rss_mb": 68.8
+    }
+  ],
+  "mean_cpu_percent": 0.025000000000000005,
+  "peak_rss_mb": 71.39
+}

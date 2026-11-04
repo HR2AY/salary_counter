@@ -1,0 +1,54 @@
+{
+  "generator": "Built-in image_gen, transparent_background=true",
+  "style": "Use case: stylized-concept. Create ONE premium die-cut sticker asset for a sophisticated native macOS app. Subject: [SUBJECT] Style: hand-drawn editorial gouache illustration, confident slightly imperfect charcoal contour, subtle paper-like texture within the object, soft pastel color blocking, charming accurate recognizable silhouette, refined indie stationery collectible, NOT glossy 3D and NOT photorealistic. Thick ivory-white die-cut border around the silhouette, tiny gentle contact shadow only. Center entire sticker in a square canvas, fill 78 percent with 11 percent clear padding on every side. No extra decorations outside the sticker, no price, no explanatory caption, no sheet, no multiple variants, no watermark. Background must be genuinely transparent alpha. It must remain legible at 50px; favor simple forms, use only minimal large brand text specified. Consistent sticker family.",
+  "subjects": [
+    [
+      "labubu",
+      "POP MART Labubu / Crybaby bag charm: one beige furry rabbit-eared Labubu pendant with mischievous toothy smile, peach face, oversized head, tiny feet and silver keyring above. Choose Labubu as representative for the combined product."
+    ],
+    [
+      "babymonster",
+      "BABYMONSTER BABYMONS7ER first mini album: a slightly tilted square silver-white album case with dark metallic gothic BABYMONS7ER lettering, pink-red accent and small compact disc peeking behind. No people."
+    ],
+    [
+      "jellycat",
+      "Jellycat Amuseables plush: an adorable caramel-brown oval coffee bean plush with soft fuzzy seam down center, two black bead eyes, little smile, tiny corduroy legs. One plush."
+    ],
+    [
+      "spotify",
+      "Spotify Premium gift card: one slightly tilted emerald-green rectangular gift card with black circular Spotify wave mark, simple PREMIUM lettering, a small musical note charm tucked beside it."
+    ],
+    [
+      "duolingo",
+      "Duolingo Super membership: a rounded mint-green membership card with bright green Duo owl face in front, big white eyes, orange beak, little teal and violet Super sparkle accent. One cohesive sticker."
+    ],
+    [
+      "anker",
+      "Anker MagGo magnetic wireless power bank with kickstand: one pale lavender rounded rectangular power bank, visible circular magnetic charging ring on rear, fold-out triangular kickstand, three-quarter view, tiny ANKER wordmark."
+    ],
+    [
+      "stanley",
+      "Stanley Quencher H2.0 40 oz tumbler: one blush-pink tall tapered cup with large side handle, gray lid, transparent long straw and small STANLEY wordmark. Recognizable giant tumbler silhouette."
+    ],
+    [
+      "dualsense",
+      "Sony PS5 DualSense controller: one white ergonomic gamepad with black central lower panel, two symmetric black analog sticks, white central touchpad with pale blue edge, D-pad left and four symbol buttons right. Three-quarter front view."
+    ],
+    [
+      "weeknd",
+      "The Weeknd concert seated ticket: one tilted black and burgundy die-cut concert ticket with dark red moon/sun graphic, tiny stage spotlight motif and readable THE WEEKND lettering. No face, no barcode or QR code; decorative souvenir ticket."
+    ],
+    [
+      "gta6",
+      "Grand Theft Auto VI PS5 physical game disc: one blue-edged PS5 game case with white PS5 top strip, bold VI lettering in pink-purple sunset gradient, small palm trees and Miami sunset collage in cover; a silver game disc partially peeks out. Stylized conceptual game case, not a purported official exact cover."
+    ],
+    [
+      "jacquemus",
+      "Jacquemus Le Porte-Cartes Cuerda leather cardholder: one warm chocolate-brown compact rectangular leather cardholder with two visible card slots, small gold JACQUEMUS lettering and distinctive silver rectangular carabiner clip at top left. Three-quarter view."
+    ],
+    [
+      "miami",
+      "New York to Miami round-trip nonstop flight: one cream and aqua boarding pass marked JFK ↔ MIA, with a small white passenger jet diagonally above and one pink-green palm tree tucked behind. Cohesive travel sticker, no airline brand, no barcode or QR code."
+    ]
+  ]
+}

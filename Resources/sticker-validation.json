@@ -1,0 +1,86 @@
+[
+  {
+    "alphaInfo" : 3,
+    "file" : "labubu.png",
+    "height" : 1254,
+    "id" : "labubu",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "babymonster.png",
+    "height" : 1254,
+    "id" : "babymonster",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "jellycat.png",
+    "height" : 1254,
+    "id" : "jellycat",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "duolingo.png",
+    "height" : 1254,
+    "id" : "duolingo",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "spotify.png",
+    "height" : 1254,
+    "id" : "spotify",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "anker.png",
+    "height" : 1254,
+    "id" : "anker",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "stanley.png",
+    "height" : 1254,
+    "id" : "stanley",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "dualsense.png",
+    "height" : 1254,
+    "id" : "dualsense",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "weeknd.png",
+    "height" : 1254,
+    "id" : "weeknd",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "gta6.png",
+    "height" : 1254,
+    "id" : "gta6",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "jacquemus.png",
+    "height" : 1254,
+    "id" : "jacquemus",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "miami.png",
+    "height" : 1254,
+    "id" : "miami",
+    "width" : 1254
+  }
+]

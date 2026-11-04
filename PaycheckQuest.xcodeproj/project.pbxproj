@@ -1,0 +1,27 @@
+// !$*UTF8*$!
+{ archiveVersion = 1; classes = {}; objectVersion = 56; objects = {
+AA0000000000000000000001 = { isa = PBXFileReference; lastKnownFileType = folder; path = Resources/Stickers; sourceTree = "<group>"; };
+AA0000000000000000000002 = { isa = PBXBuildFile; fileRef = AA0000000000000000000001; };
+AA0000000000000000000003 = { isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (AA0000000000000000000002); runOnlyForDeploymentPostprocessing = 0; };
+
+455C75C80EBD111C839976DC = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/QuestModel.swift; sourceTree = "<group>"; };
+E22111A162C5F2BBF70FA2DF = { isa = PBXBuildFile; fileRef = 455C75C80EBD111C839976DC; };
+8A3498FA3C8559B01F1691CC = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Doodle.swift; sourceTree = "<group>"; };
+82B0E7BFF2851AEBDD36B4EB = { isa = PBXBuildFile; fileRef = 8A3498FA3C8559B01F1691CC; };
+82E6B2ED4144A380862341E6 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Settings.swift; sourceTree = "<group>"; };
+FAE2D8907F468D12F1B9BD1E = { isa = PBXBuildFile; fileRef = 82E6B2ED4144A380862341E6; };
+561D63B0FA4196679EB7B5AA = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/Core.swift; sourceTree = "<group>"; };
+327D94EAC74E1D0DB32BBE12 = { isa = PBXBuildFile; fileRef = 561D63B0FA4196679EB7B5AA; };
+860CCECBB512315440E4940F = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/QuestView.swift; sourceTree = "<group>"; };
+7878B37430F92EFBEE0E2C34 = { isa = PBXBuildFile; fileRef = 860CCECBB512315440E4940F; };
+CAF344CF681DE2F4CB4B91EC = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sources/App.swift; sourceTree = "<group>"; };
+A249DDA19BB41A53BB8F2494 = { isa = PBXBuildFile; fileRef = CAF344CF681DE2F4CB4B91EC; };
+38A007151ABE87CC01A5B6E9 = { isa = PBXFileReference; explicitFileType = wrapper.application; path = PaycheckQuest.app; sourceTree = BUILT_PRODUCTS_DIR; };
+64292B1C2B2E13EAD8788FC8 = { isa = PBXGroup; children = (AA0000000000000000000001,455C75C80EBD111C839976DC,8A3498FA3C8559B01F1691CC,82E6B2ED4144A380862341E6,561D63B0FA4196679EB7B5AA,860CCECBB512315440E4940F,CAF344CF681DE2F4CB4B91EC,38A007151ABE87CC01A5B6E9); sourceTree = "<group>"; };
+FE77C82BB2A42EFEEC930360 = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (E22111A162C5F2BBF70FA2DF,82B0E7BFF2851AEBDD36B4EB,FAE2D8907F468D12F1B9BD1E,327D94EAC74E1D0DB32BBE12,7878B37430F92EFBEE0E2C34,A249DDA19BB41A53BB8F2494); runOnlyForDeploymentPostprocessing = 0; };
+369E70E1EE7A07C74E211771 = { isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; ARCHS = arm64; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Automatic; PRODUCT_NAME = PaycheckQuest; PRODUCT_BUNDLE_IDENTIFIER = com.paycheckquest.app; INFOPLIST_FILE = Info.plist; ENABLE_HARDENED_RUNTIME = YES; SWIFT_STRICT_CONCURRENCY = minimal; SWIFT_OPTIMIZATION_LEVEL = "-Onone"; }; name = Debug; };
+502D350B1D76FA1259FFDE36 = { isa = XCBuildConfiguration; buildSettings = {ALWAYS_SEARCH_USER_PATHS = NO; MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 5.0; ARCHS = arm64; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Automatic; PRODUCT_NAME = PaycheckQuest; PRODUCT_BUNDLE_IDENTIFIER = com.paycheckquest.app; INFOPLIST_FILE = Info.plist; ENABLE_HARDENED_RUNTIME = YES; SWIFT_STRICT_CONCURRENCY = minimal; SWIFT_OPTIMIZATION_LEVEL = "-O"; }; name = Release; };
+5FB66943637FEB59E5652D81 = { isa = XCConfigurationList; buildConfigurations = (369E70E1EE7A07C74E211771,502D350B1D76FA1259FFDE36); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+0E8A3AD980EC179856012B7E = { isa = PBXNativeTarget; buildConfigurationList = 5FB66943637FEB59E5652D81; buildPhases = (FE77C82BB2A42EFEEC930360,AA0000000000000000000003); buildRules = (); dependencies = (); name = PaycheckQuest; productName = PaycheckQuest; productReference = 38A007151ABE87CC01A5B6E9; productType = "com.apple.product-type.application"; };
+98F54143AB4E86B28C3AFEE0 = { isa = PBXProject; buildConfigurationList = 5FB66943637FEB59E5652D81; compatibilityVersion = "Xcode 14.0"; developmentRegion = en; knownRegions = (en,Base); mainGroup = 64292B1C2B2E13EAD8788FC8; projectDirPath = ""; projectRoot = ""; targets = (0E8A3AD980EC179856012B7E); attributes = { LastUpgradeCheck = 1600; }; };
+}; rootObject = 98F54143AB4E86B28C3AFEE0; }
