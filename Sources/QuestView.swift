@@ -8,20 +8,23 @@ struct QuestView: View {
     var onControlRects: (([CGRect]) -> Void)? = nil
     @State var hover = false
     var mint: Color { scheme == .dark ? Color(red:0.52,green:0.91,blue:0.73) : Color(red:0.10,green:0.43,blue:0.31) }
+    var corner: CGFloat { model.perched ? 22 : (model.expanded ? 26 : 32) }
     var body: some View {
         let a = model.achievements
         ZStack {
-            RoundedRectangle(cornerRadius:model.expanded ? 26 : 32,style:.continuous)
+            RoundedRectangle(cornerRadius:corner,style:.continuous)
                 .fill(scheme == .dark ? Color(red:0.10,green:0.13,blue:0.12) : Color(red:0.98,green:0.97,blue:0.94))
             if !reduceTransparency {
-                RoundedRectangle(cornerRadius:model.expanded ? 26 : 32).fill(.ultraThinMaterial).opacity(0.28)
+                RoundedRectangle(cornerRadius:corner).fill(.ultraThinMaterial).opacity(0.28)
             }
-            if model.expanded {
+            if model.perched {
+                perchedCard(a)
+            } else if model.expanded {
                 VStack(alignment:.leading,spacing:14) {
                     HStack(alignment:.firstTextBaseline,spacing:9) {
-                        Text(money(model.income)).font(.system(size:38,weight:.semibold,design:.rounded)).monospacedDigit().tracking(-1.7)
+                        Text(model.text(model.viewIncome)).font(.system(size:38,weight:.semibold,design:.rounded)).monospacedDigit().tracking(-1.7)
                             .contentTransition(.numericText())
-                        Text("earned today").font(.system(size:12)).foregroundStyle(.secondary)
+                        Text(model.t("今日收入", "earned today")).font(.system(size:12)).foregroundStyle(.secondary)
                         Spacer(minLength:0)
                         if model.demo { Text("DEMO").font(.system(size:9,weight:.bold)).tracking(1).padding(.horizontal,7).padding(.vertical,3).background(mint.opacity(0.13),in:Capsule()).foregroundStyle(mint) }
                         control
@@ -30,7 +33,7 @@ struct QuestView: View {
                         product(a.previous, start:true, group:a.previousGroup)
                         VStack(spacing:8) {
                             HStack {
-                                Text(a.next.map { "\(money($0.cents-model.income)) to go" } ?? "You did that.")
+                                Text(a.next.map { model.t("还差 \(model.text($0.cents-model.viewIncome))", "\(model.text($0.cents-model.viewIncome)) to go") } ?? model.t("都赚到了", "You did that."))
                                     .font(.system(size:11,weight:.semibold)).foregroundStyle(mint)
                                 Spacer(minLength:0)
                                 Image(systemName:a.next == nil ? "checkmark" : "arrow.right").font(.system(size:10,weight:.semibold)).foregroundStyle(mint)
@@ -42,25 +45,25 @@ struct QuestView: View {
                     }
                     HStack(spacing:5) {
                         Circle().fill(model.status == "On the clock" || model.demo && !model.paused ? mint : Color.secondary).frame(width:5,height:5)
-                        Text(model.demo ? (model.paused ? "Demo paused" : "Demo running") : model.status).font(.system(size:10))
+                        Text(model.statusText).font(.system(size:10))
                         Spacer()
                         if model.demo {
                             Button(action:model.pauseDemo) { Image(systemName:model.paused ? "play.fill" : "pause.fill") }.help(model.paused ? "Resume demo" : "Pause demo").captureControlBounds()
                             Button(action:model.startDemo) { Image(systemName:"arrow.counterclockwise") }.help("Replay demo").captureControlBounds()
                             Button(action:model.stopDemo) { Image(systemName:"xmark") }.help("Exit demo").captureControlBounds()
-                        } else { Text("\(money(model.schedule.hourlyCents))/hr · take-home").font(.system(size:10)) }
+                        } else { Text(model.rateText).font(.system(size:10)) }
                     }.foregroundStyle(.secondary).buttonStyle(.plain).font(.system(size:10))
                         .frame(height:22).overlay { routeDisclosure }
                     if model.routeExpanded {
                         VStack(spacing:10) {
                             Rectangle().fill(.primary.opacity(0.08)).frame(height:1)
                             HStack {
-                                Text("YOUR ROUTE").font(.system(size:9,weight:.semibold)).tracking(1.6)
+                                Text(model.t("今日路线", "YOUR ROUTE")).font(.system(size:9,weight:.semibold)).tracking(1.6)
                                 Spacer()
-                                Text("\(model.products.filter { $0.cents <= model.income }.count) / \(model.products.count) earned")
+                                Text(model.t("已达成 \(model.viewProducts.filter { $0.cents <= model.viewIncome }.count) / \(model.viewProducts.count)", "\(model.viewProducts.filter { $0.cents <= model.viewIncome }.count) / \(model.viewProducts.count) earned"))
                                     .font(.system(size:10)).monospacedDigit()
                             }.foregroundStyle(.secondary).frame(height:16)
-                            MetroRouteView(products:model.products,income:model.income,mint:mint)
+                            MetroRouteView(products:model.viewProducts,income:model.viewIncome,mint:mint,format:model.text)
                         }.padding(.top,8)
                             .transition(reduceMotion ? .opacity : .move(edge:.top).combined(with:.opacity))
                     }
@@ -70,9 +73,9 @@ struct QuestView: View {
                     Doodle(icon:a.previous?.icon ?? "start",emoji:a.previous?.emoji ?? "",size:38)
                     VStack(alignment:.leading,spacing:5) {
                         HStack(alignment:.firstTextBaseline) {
-                            Text(money(model.income)).font(.system(size:19,weight:.semibold,design:.rounded)).monospacedDigit()
+                            Text(model.text(model.viewIncome)).font(.system(size:19,weight:.semibold,design:.rounded)).monospacedDigit()
                             Spacer(minLength:1)
-                            Text(model.demo ? "DEMO" : "TODAY").font(.system(size:8,weight:.semibold)).tracking(1).foregroundStyle(.secondary)
+                            Text(model.demo ? model.t("演示", "DEMO") : model.t("今天", "TODAY")).font(.system(size:8,weight:.semibold)).tracking(1).foregroundStyle(.secondary)
                         }
                         progress(a.progress)
                     }
@@ -84,7 +87,7 @@ struct QuestView: View {
                 HStack(spacing:9) {
                     Image(systemName:"checkmark.seal.fill").foregroundStyle(mint)
                         .symbolEffect(.bounce, value: reduceMotion ? nil : model.celebration?.id)
-                    Text(model.celebrationCount > 1 ? "\(model.celebrationCount) goals unlocked!" : "\(product.name) unlocked!").font(.system(size:12,weight:.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(model.celebrationCount > 1 ? model.t("解锁了 \(model.celebrationCount) 个目标！", "\(model.celebrationCount) goals unlocked!") : model.t("\(product.name) 已解锁！", "\(product.name) unlocked!")).font(.system(size:12,weight:.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                     Image(systemName:"sparkles").foregroundStyle(mint)
                 }.padding(.horizontal,16).padding(.vertical,11)
                     .background(scheme == .dark ? Color(red:0.16,green:0.22,blue:0.18) : Color(red:0.87,green:0.96,blue:0.88),in:Capsule())
@@ -95,14 +98,54 @@ struct QuestView: View {
                     .allowsHitTesting(false)
             }
         }
-        .overlay(RoundedRectangle(cornerRadius:model.expanded ? 26 : 32).stroke(scheme == .dark ? .white.opacity(0.12) : .black.opacity(0.07),lineWidth:1))
+        .overlay(RoundedRectangle(cornerRadius:corner).stroke(scheme == .dark ? .white.opacity(0.12) : .black.opacity(0.07),lineWidth:1))
         .shadow(color:.black.opacity(scheme == .dark ? 0.28 : 0.14),radius:13,y:6)
-        .padding(18)
+        .padding(model.perched ? CatAnchor.shadowPad : 18)
         .onHover { hover = $0 }
         .animation(reduceMotion ? nil : .spring(response:0.28,dampingFraction:0.8),value:model.celebration?.id)
         .coordinateSpace(name:"widget")
         .onPreferenceChange(ControlRectsKey.self) { onControlRects?($0) }
         .preferredColorScheme(model.colorScheme)
+    }
+    func perchedCard(_ a: AchievementSnapshot) -> some View {
+        VStack(alignment:.leading, spacing:10) {
+            HStack(alignment:.firstTextBaseline, spacing:8) {
+                Text(model.text(model.viewIncome)).font(.system(size:32, weight:.semibold, design:.rounded)).monospacedDigit().tracking(-1.2)
+                    .contentTransition(.numericText()).minimumScaleFactor(0.6).lineLimit(1)
+                Spacer(minLength:4)
+                Text(model.demo ? model.t("演示", "DEMO") : model.t("今天", "TODAY")).font(.system(size:9, weight:.semibold)).tracking(1).foregroundStyle(.secondary)
+            }
+            HStack(spacing:8) {
+                Doodle(icon:a.previous?.icon ?? "start", emoji:a.previous?.emoji ?? "", size:44)
+                VStack(alignment:.leading, spacing:6) {
+                    Text(a.next.map { model.t("还差 \(model.text($0.cents - model.viewIncome))", "\(model.text($0.cents - model.viewIncome)) to go") } ?? model.t("都赚到了", "You did that."))
+                        .font(.system(size:12, weight:.semibold)).foregroundStyle(mint).lineLimit(1).minimumScaleFactor(0.7)
+                    progress(a.progress)
+                    Text(model.eta).font(.system(size:10)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                Doodle(icon:a.next?.icon ?? "trophy", emoji:a.next?.emoji ?? "", size:44)
+            }
+            HStack(spacing:5) {
+                Circle().fill(model.status == "On the clock" || model.demo && !model.paused ? mint : Color.secondary).frame(width:5, height:5)
+                Text(model.statusText).font(.system(size:10)).lineLimit(1)
+                Spacer(minLength:4)
+                if model.demo {
+                    Button(action:model.pauseDemo) { Image(systemName:model.paused ? "play.fill" : "pause.fill") }.captureControlBounds()
+                    Button(action:model.stopDemo) { Image(systemName:"xmark") }.captureControlBounds()
+                } else {
+                    Text(model.rateText).font(.system(size:10)).lineLimit(1)
+                }
+                routeDisclosure
+            }.foregroundStyle(.secondary).buttonStyle(.plain)
+            if model.routeVisible {
+                Rectangle().fill(.primary.opacity(0.08)).frame(height:1)
+                MetroRouteView(products:model.viewProducts, income:model.viewIncome, mint:mint, format:model.text)
+                    .frame(width: CatAnchor.routeLayoutWidth, alignment: .leading)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .frame(maxWidth:.infinity, maxHeight: model.routeVisible ? .infinity : nil, alignment:.top)
     }
     var control: some View {
         Button(action:model.toggleExpanded) {
@@ -114,15 +157,16 @@ struct QuestView: View {
     }
     var routeDisclosure: some View {
         Button(action:model.toggleRoute) {
-            Image(systemName:model.routeExpanded ? "chevron.up" : "chevron.down")
+            Image(systemName:model.routeExpanded ? "chevron.down" : "chevron.up")
                 .font(.system(size:10,weight:.semibold)).foregroundStyle(mint)
+                .contentTransition(.symbolEffect(.replace))
                 .frame(width:44,height:22)
                 .background(mint.opacity(model.routeExpanded ? 0.12 : 0.06),in:Capsule())
                 .overlay(Capsule().stroke(mint.opacity(0.10),lineWidth:0.5))
                 .contentShape(Capsule())
         }.buttonStyle(.plain).captureControlBounds()
-            .help(model.routeExpanded ? "Hide full route" : "Show all goals")
-            .accessibilityLabel(model.routeExpanded ? "Hide full route" : "Show all goals")
+            .help(model.routeExpanded ? model.t("收起路线", "Hide full route") : model.t("查看全部目标", "Show all goals"))
+            .accessibilityLabel(model.routeExpanded ? model.t("收起路线", "Hide full route") : model.t("查看全部目标", "Show all goals"))
             .accessibilityValue(model.routeExpanded ? "Expanded" : "Collapsed")
     }
     func progress(_ value: Double) -> some View {
@@ -134,7 +178,7 @@ struct QuestView: View {
         }.frame(height:5).accessibilityLabel("Goal progress").accessibilityValue("\(Int(value*100)) percent")
     }
     func product(_ p: Product?, start: Bool, group: [Product]) -> some View {
-        let label = group.count > 1 ? group.map { String($0.name.split(separator:" ").first ?? "Goal") }.joined(separator:" + ") : p?.widgetName ?? (start ? "Let’s go" : "All earned")
+        let label = group.count > 1 ? group.map { String($0.name.split(separator:" ").first ?? "Goal") }.joined(separator:" + ") : p?.widgetName ?? (start ? model.t("出发", "Let’s go") : model.t("全部达成", "All earned"))
         return VStack(spacing:3) {
             ZStack {
                 if group.count > 1 {
@@ -145,7 +189,7 @@ struct QuestView: View {
             }.frame(height:56)
             Text(label).font(.system(size:10,weight:.medium)).lineLimit(2).multilineTextAlignment(.center)
                 .frame(width:82).fixedSize(horizontal:false,vertical:true).frame(height:26,alignment:.top)
-            Text(p.map { money($0.cents) } ?? (start ? "$0.00" : "Nice work"))
+            Text(p.map { model.text($0.cents) } ?? (start ? model.text(0) : model.t("漂亮", "Nice work")))
                 .font(.system(size:9)).foregroundStyle(.secondary)
         }.frame(width:82).help(group.isEmpty ? label : group.map(\.name).joined(separator:" + "))
             .accessibilityElement(children:.combine)
@@ -180,6 +224,7 @@ private struct MetroRouteView: View {
     let products: [Product]
     let income: Int64
     let mint: Color
+    var format: (Int64) -> String = { money($0) }
     @Environment(\.colorScheme) var scheme
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     private var stops: [RouteStop] {
@@ -241,12 +286,12 @@ private struct MetroRouteView: View {
                         VStack(spacing:3) {
                             Text(stop.title).font(.system(size:9,weight:earned ? .medium : .regular)).multilineTextAlignment(.center)
                                 .lineLimit(2).frame(width:79,height:26,alignment:.top)
-                            Text(money(stop.cents)).font(.system(size:8)).monospacedDigit().foregroundStyle(earned ? mint : .secondary)
+                            Text(format(stop.cents)).font(.system(size:8)).monospacedDigit().foregroundStyle(earned ? mint : .secondary)
                         }.foregroundStyle(earned ? .primary : .secondary)
                             .frame(width:82,height:42,alignment:.top).position(x:p.x,y:p.y+41)
                             .help(stop.products.isEmpty ? "Start of today’s earnings" : stop.products.map(\.name).joined(separator:" + "))
                             .accessibilityElement(children:.ignore)
-                            .accessibilityLabel("\(stop.title), \(money(stop.cents)), \(earned ? "earned" : "upcoming")")
+                            .accessibilityLabel("\(stop.title), \(format(stop.cents)), \(earned ? "earned" : "upcoming")")
                     }
                     ZStack {
                         Circle().fill(mint.opacity(0.12)).frame(width:56,height:56)
@@ -256,7 +301,7 @@ private struct MetroRouteView: View {
                     }.shadow(color:mint.opacity(0.15),radius:5,y:1)
                         .position(current)
                         .accessibilityElement(children:.ignore)
-                        .accessibilityLabel("Current earnings: \(money(income))")
+                        .accessibilityLabel("Current earnings: \(format(income))")
                         .animation(reduceMotion ? nil : .easeInOut(duration:0.35),value:income)
                 }
             }.frame(height:contentHeight)

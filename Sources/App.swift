@@ -1,9 +1,12 @@
 import AppKit
 import SwiftUI
 import AVFoundation
+import QuartzCore
 
 final class FloatingPanel: NSPanel {
     var controlRects: [CGRect] = []
+    var anchored = false
+    var onRightClick: ((NSEvent) -> Void)?
     var didMove: (() -> Void)?
     private var origin: NSPoint?
     private var initial: NSPoint?
@@ -11,6 +14,8 @@ final class FloatingPanel: NSPanel {
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
     override func sendEvent(_ event: NSEvent) {
+        if event.type == .rightMouseDown { onRightClick?(event); return }
+        if anchored { super.sendEvent(event); return }
         if CommandLine.arguments.contains("--trace") && [.leftMouseDown,.leftMouseDragged,.leftMouseUp].contains(event.type) { print("EVENT",event.type.rawValue,event.locationInWindow,frame); fflush(stdout) }
         let p = event.locationInWindow
         let location = CGPoint(x:p.x,y:frame.height-p.y)
@@ -34,6 +39,14 @@ final class FloatingPanel: NSPanel {
     var panel: FloatingPanel!
     var statusItem: NSStatusItem!
     var settings: SettingsController?
+    var anchorTimer: Timer?
+    var displayLink: CADisplayLink?
+    var nextLanguagePoll = Date.distantPast
+    var sizeReveal: (from: CGSize, to: CGSize, start: TimeInterval)?
+    /// Host view stays at this size during the ease so SwiftUI lays the route out once.
+    var pinnedContent: CGSize?
+    var slotCache: CatAnchor.Slot?
+    var slotCacheAt: TimeInterval = -.infinity
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         panel = FloatingPanel(contentRect:.zero,styleMask:[.borderless,.nonactivatingPanel],backing:.buffered,defer:false)
@@ -41,20 +54,27 @@ final class FloatingPanel: NSPanel {
         panel.hidesOnDeactivate = false; panel.isFloatingPanel = true; panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces,.fullScreenAuxiliary,.ignoresCycle]
         panel.isReleasedWhenClosed = false
-        panel.contentView = NSHostingView(rootView:QuestView(model:model,onControlRects:{ [weak self] rects in self?.panel.controlRects = rects }))
+        let host = NSHostingView(rootView:QuestView(model:model,onControlRects:{ [weak self] rects in self?.panel.controlRects = rects }))
+        host.sizingOptions = []
+        panel.contentView = host
+        panel.onRightClick = { [weak self] event in self?.showWidgetMenu(event) }
         panel.didMove = { [weak self] in self?.clamp(); self?.savePosition() }
         model.onResize = { [weak self] in self?.resize(animated:true) }
         let screen = NSScreen.main!.visibleFrame
         resize(animated:false)
-        if let id = UserDefaults.standard.object(forKey:"panelScreen") as? Int,
-           let savedScreen = NSScreen.screens.first(where:{ ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.intValue == id }),
-           let offset = UserDefaults.standard.string(forKey:"panelOffset") {
-            let p = NSPointFromString(offset)
-            panel.setFrameOrigin(NSPoint(x:savedScreen.visibleFrame.minX+p.x,y:savedScreen.visibleFrame.minY+p.y))
+        if !panel.anchored {
+            if let id = UserDefaults.standard.object(forKey:"panelScreen") as? Int,
+               let savedScreen = NSScreen.screens.first(where:{ ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.intValue == id }),
+               let offset = UserDefaults.standard.string(forKey:"panelOffset") {
+                let p = NSPointFromString(offset)
+                panel.setFrameOrigin(NSPoint(x:savedScreen.visibleFrame.minX+p.x,y:savedScreen.visibleFrame.minY+p.y))
+            }
+            else if UserDefaults.standard.object(forKey:"panelScreen") == nil, let position = UserDefaults.standard.string(forKey:"panelOrigin") { panel.setFrameOrigin(NSPointFromString(position)) }
+            else { panel.setFrameOrigin(NSPoint(x:screen.maxX-panel.frame.width-6,y:screen.maxY-panel.frame.height-6)) }
+            clamp()
         }
-        else if UserDefaults.standard.object(forKey:"panelScreen") == nil, let position = UserDefaults.standard.string(forKey:"panelOrigin") { panel.setFrameOrigin(NSPointFromString(position)) }
-        else { panel.setFrameOrigin(NSPoint(x:screen.maxX-panel.frame.width-6,y:screen.maxY-panel.frame.height-6)) }
-        clamp(); panel.orderFrontRegardless()
+        panel.orderFrontRegardless()
+        syncClock()
         statusItem = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)
         statusItem.button?.image = NSImage(systemSymbolName:"dollarsign.circle",accessibilityDescription:"Paycheck Quest")
         statusItem.menu = makeMenu(); statusItem.menu?.delegate = self
@@ -65,15 +85,164 @@ final class FloatingPanel: NSPanel {
         }
         if CommandLine.arguments.contains("--demo") { model.startDemo() }
         if CommandLine.arguments.contains("--settings") { openSettings() }
+        if CommandLine.arguments.contains("--pay") { openPaySettings() }
         if CommandLine.arguments.contains("--menu") { DispatchQueue.main.asyncAfter(deadline:.now()+1) { self.showMenu() } }
     }
+    func followCat() {
+        guard let slot = cachedSlot() else {
+            slotCache = nil
+            if panel.anchored {
+                panel.anchored = false
+                model.perched = false
+                panel.level = .floating
+                finishReveal(showing: model.routeExpanded)
+                resize(animated: false)
+                placeHost(in: panel.frame)
+            }
+            syncClock()
+            return
+        }
+        if !model.perched { model.perched = true }
+        if Date() >= nextLanguagePoll {
+            nextLanguagePoll = Date().addingTimeInterval(0.4)
+            model.syncLanguage()
+        }
+        if !panel.anchored {
+            panel.anchored = true
+            panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary, .ignoresCycle]
+        }
+        let level = NSWindow.Level(rawValue: min(slot.level + 1, Int(CGWindowLevelForKey(.screenSaverWindow)) - 1))
+        if panel.level != level { panel.level = level }
+        let size = revealedSize(toward: CatAnchor.panelSize(cat: slot.window, routeExpanded: model.routeExpanded))
+        var frame = CatAnchor.panelFrame(slot: slot, size: size)
+        if let screen = NSScreen.screens.first(where: { $0.frame.intersects(slot.window) }) ?? NSScreen.main {
+            let bounds = screen.visibleFrame.insetBy(dx: 4, dy: 4)
+            frame.origin.x = min(max(frame.minX, bounds.minX), bounds.maxX - frame.width)
+            if frame.maxY > bounds.maxY { frame.origin.y = bounds.maxY - frame.height }
+            if frame.minY < bounds.minY { frame.origin.y = bounds.minY }
+        }
+        let current = panel.frame
+        if abs(current.minX - frame.minX) > 0.5 || abs(current.minY - frame.minY) > 0.5
+            || abs(current.width - frame.width) > 0.5 || abs(current.height - frame.height) > 0.5 {
+            panel.setFrame(frame, display: true)
+        }
+        placeHost(in: panel.frame)
+        syncClock()
+    }
+    /// Window list is the expensive read. Position updates reuse it between polls.
+    func cachedSlot() -> CatAnchor.Slot? {
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - slotCacheAt < 1.0 / 30.0 { return slotCache }
+        slotCacheAt = now
+        slotCache = CatAnchor.current()
+        return slotCache
+    }
+    /// Size eases with GSAP power3.out. The route stays at its final size and the window clips it.
+    func revealedSize(toward target: CGSize) -> CGSize {
+        let now = ProcessInfo.processInfo.systemUptime
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || panel.frame.width < 20 {
+            if sizeReveal != nil || pinnedContent != nil || model.routeVisible != model.routeExpanded {
+                finishReveal(showing: model.routeExpanded)
+            }
+            return target
+        }
+        if var sizeReveal {
+            let toggled = abs(sizeReveal.to.width - target.width) > 40 || abs(sizeReveal.to.height - target.height) > 40
+            if toggled {
+                sizeReveal = (sample(sizeReveal, at: now), target, now)
+                self.sizeReveal = sizeReveal
+                showRouteForReveal(from: sizeReveal.from, to: target)
+            }
+            let t = (now - sizeReveal.start) / CatAnchor.revealDuration
+            if t >= 1 {
+                finishReveal(showing: model.routeExpanded)
+                return target
+            }
+            let eased = CatAnchor.power3Out(CGFloat(t))
+            return CGSize(
+                width: sizeReveal.from.width + (sizeReveal.to.width - sizeReveal.from.width) * eased,
+                height: sizeReveal.from.height + (sizeReveal.to.height - sizeReveal.from.height) * eased
+            )
+        }
+        let dw = abs(panel.frame.width - target.width)
+        let dh = abs(panel.frame.height - target.height)
+        if dw > 12 || dh > 12 {
+            let from = panel.frame.size
+            sizeReveal = (from, target, now)
+            showRouteForReveal(from: from, to: target)
+            return from
+        }
+        if model.routeVisible != model.routeExpanded { model.routeVisible = model.routeExpanded }
+        return target
+    }
+    func showRouteForReveal(from: CGSize, to: CGSize) {
+        if !model.routeVisible { model.routeVisible = true }
+        let width = max(pinnedContent?.width ?? 0, max(from.width, to.width))
+        let height = max(pinnedContent?.height ?? 0, max(from.height, to.height))
+        pinnedContent = CGSize(width: width, height: height)
+    }
+    func finishReveal(showing route: Bool) {
+        sizeReveal = nil
+        pinnedContent = nil
+        if model.routeVisible != route { model.routeVisible = route }
+    }
+    /// Keeps the hosting view at the opened size so the route is not laid out again on each frame.
+    func placeHost(in frame: CGRect) {
+        guard let host = panel.contentView else { return }
+        if let pin = pinnedContent {
+            if host.autoresizingMask != [] { host.autoresizingMask = [] }
+            let origin = NSPoint(x: 0, y: frame.height - pin.height)
+            if host.frame.size != pin {
+                host.frame = NSRect(origin: origin, size: pin)
+            } else if host.frame.origin != origin {
+                host.setFrameOrigin(origin)
+            }
+        } else if host.autoresizingMask != [.width, .height] {
+            host.autoresizingMask = [.width, .height]
+            host.frame = NSRect(origin: .zero, size: frame.size)
+        }
+    }
+    func syncClock() {
+        if sizeReveal != nil {
+            guard displayLink == nil else { return }
+            anchorTimer?.invalidate()
+            anchorTimer = nil
+            let link = panel.displayLink(target: self, selector: #selector(onDisplayLink(_:)))
+            link.add(to: .main, forMode: .common)
+            displayLink = link
+        } else if anchorTimer == nil {
+            displayLink?.invalidate()
+            displayLink = nil
+            let timer = Timer(timeInterval: 1.0 / 30.0, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.followCat() }
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            anchorTimer = timer
+        }
+    }
+    @objc func onDisplayLink(_ link: CADisplayLink) {
+        followCat()
+    }
+    func sample(_ reveal: (from: CGSize, to: CGSize, start: TimeInterval), at now: TimeInterval) -> CGSize {
+        let t = min(1, max(0, (now - reveal.start) / CatAnchor.revealDuration))
+        let eased = CatAnchor.power3Out(CGFloat(t))
+        return CGSize(
+            width: reveal.from.width + (reveal.to.width - reveal.from.width) * eased,
+            height: reveal.from.height + (reveal.to.height - reveal.from.height) * eased
+        )
+    }
     func resize(animated: Bool) {
+        if panel.anchored { followCat(); return }
         let size = model.expanded ? NSSize(width:436,height:model.routeExpanded ? 672 : 266) : NSSize(width:376,height:100)
         var r = panel.frame
         r.origin.x += r.width-size.width; r.origin.y += r.height-size.height; r.size = size
         if animated && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            NSAnimationContext.runAnimationGroup { ctx in ctx.duration = 0.25; panel.animator().setFrame(r,display:true) }
-            DispatchQueue.main.asyncAfter(deadline:.now()+0.28) { [weak self] in self?.clamp(); self?.savePosition() }
+            NSAnimationContext.runAnimationGroup { ctx in
+                ctx.duration = CatAnchor.revealDuration
+                ctx.timingFunction = CAMediaTimingFunction(controlPoints: 0.33, 1, 0.68, 1)
+                panel.animator().setFrame(r,display:true)
+            }
+            DispatchQueue.main.asyncAfter(deadline:.now()+CatAnchor.revealDuration + 0.05) { [weak self] in self?.clamp(); self?.savePosition() }
         } else { panel.setFrame(r,display:true); clamp() }
     }
     func clamp() {
@@ -101,18 +270,33 @@ final class FloatingPanel: NSPanel {
     func makeMenu() -> NSMenu {
         let menu = NSMenu()
         func item(_ title: String,_ action: Selector) { let i = NSMenuItem(title:title,action:action,keyEquivalent:""); i.target = self; menu.addItem(i) }
-        item(panel.isVisible ? "Hide Widget" : "Show Widget",#selector(toggleVisible))
-        item(model.expanded ? "Collapse Widget" : "Expand Widget",#selector(toggleExpanded))
-        menu.addItem(.separator()); item("Settings…",#selector(openSettings)); item("Reveal Products CSV…",#selector(reveal)); item("Reload Products",#selector(reload))
-        menu.addItem(.separator()); item(model.demo ? "Replay Demo" : "Start Demo",#selector(demo))
-        if model.demo { item(model.paused ? "Resume Demo" : "Pause Demo",#selector(pause)); item("Exit Demo",#selector(stop)) }
-        if let error = model.error { menu.addItem(.separator()); let i = NSMenuItem(title:"Notice: \(error)",action:nil,keyEquivalent:""); i.isEnabled = false; menu.addItem(i) }
-        menu.addItem(.separator()); item("Quit Paycheck Quest",#selector(quit))
+        let zh = !model.english
+        if model.perched {
+            let note = NSMenuItem(title: zh ? "在小猫头顶" : "Above KuroCat", action: nil, keyEquivalent: "")
+            note.isEnabled = false
+            menu.addItem(note)
+        }
+        item(panel.isVisible ? (zh ? "隐藏组件" : "Hide Widget") : (zh ? "显示组件" : "Show Widget"),#selector(toggleVisible))
+        item(model.expanded ? (zh ? "收起组件" : "Collapse Widget") : (zh ? "展开组件" : "Expand Widget"),#selector(toggleExpanded))
+        menu.addItem(.separator()); item(zh ? "设置…" : "Settings…",#selector(openSettings)); item(zh ? "打开商品表…" : "Reveal Products CSV…",#selector(reveal)); item(zh ? "重新加载商品" : "Reload Products",#selector(reload))
+        menu.addItem(.separator()); item(model.demo ? (zh ? "重播演示" : "Replay Demo") : (zh ? "开始演示" : "Start Demo"),#selector(demo))
+        if model.demo { item(model.paused ? (zh ? "继续演示" : "Resume Demo") : (zh ? "暂停演示" : "Pause Demo"),#selector(pause)); item(zh ? "退出演示" : "Exit Demo",#selector(stop)) }
+        if let error = model.error { menu.addItem(.separator()); let i = NSMenuItem(title:(zh ? "提示：" : "Notice: ") + error,action:nil,keyEquivalent:""); i.isEnabled = false; menu.addItem(i) }
+        menu.addItem(.separator()); item(zh ? "退出工资计数器" : "Quit Paycheck Quest",#selector(quit))
         return menu
     }
     @objc func toggleVisible() { if panel.isVisible { panel.orderOut(nil) } else { clamp(); panel.orderFrontRegardless() } }
     @objc func toggleExpanded() { model.toggleExpanded() }
-    @objc func openSettings() { settings?.close(); settings = SettingsController(model:model); settings?.present() }
+    func showWidgetMenu(_ event: NSEvent) {
+        let menu = NSMenu()
+        let pay = NSMenuItem(title: model.t("设定工资…", "Set Pay…"), action: #selector(openPaySettings), keyEquivalent: "")
+        pay.target = self
+        menu.addItem(pay)
+        guard let view = panel.contentView else { return }
+        NSMenu.popUpContextMenu(menu, with: event, for: view)
+    }
+    @objc func openPaySettings() { settings?.close(); settings = SettingsController(model:model, mode:.pay); settings?.present() }
+    @objc func openSettings() { settings?.close(); settings = SettingsController(model:model, mode:.schedule); settings?.present() }
     @objc func reveal() { NSWorkspace.shared.activateFileViewerSelecting([model.productURL]) }
     @objc func reload() { model.reload(); if let e = model.error { let a = NSAlert(); a.messageText = "Couldn’t reload products"; a.informativeText = e; a.runModal() } }
     @objc func demo() { model.startDemo(); panel.orderFrontRegardless() }

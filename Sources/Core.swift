@@ -7,11 +7,60 @@ struct BreakTime: Codable, Equatable, Identifiable {
 }
 struct WorkSchedule: Codable, Equatable {
     var hourlyCents: Int64 = 2500
+    /// Amount the user typed, in `rateUnit` (cents). Older saves only have `hourlyCents`.
+    var rateCents: Int64 = 2500
+    /// second, minute, hour, day, or month.
+    var rateUnit: String = "hour"
     var weekdays: Set<Int> = [2,3,4,5,6]
     var start = 9 * 60
     var end = 17 * 60
     var breaks = [BreakTime(start: 720, end: 780)]
     var timeZone = TimeZone.current.identifier
+    var paidMinutes: Int {
+        let rest = breaks.reduce(0) { $0 + max(0, $1.end - $1.start) }
+        return max(0, end - start - rest)
+    }
+    /// Keeps the live counter on an hourly rate derived from the chosen unit.
+    mutating func syncHourlyRate() {
+        let amount = Double(rateCents)
+        let dayHours = Double(paidMinutes) / 60
+        let monthHours = dayHours * Double(max(weekdays.count, 1)) * 52 / 12
+        let hourly: Double
+        switch rateUnit {
+        case "second": hourly = amount * 3600
+        case "minute": hourly = amount * 60
+        case "day": hourly = dayHours > 0 ? amount / dayHours : amount
+        case "month": hourly = monthHours > 0 ? amount / monthHours : amount
+        default: hourly = amount
+        }
+        hourlyCents = max(1, Int64(hourly.rounded()))
+    }
+    private enum CodingKeys: String, CodingKey {
+        case hourlyCents, rateCents, rateUnit, weekdays, start, end, breaks, timeZone
+    }
+    init() {}
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        hourlyCents = try c.decodeIfPresent(Int64.self, forKey: .hourlyCents) ?? 2500
+        weekdays = try c.decodeIfPresent(Set<Int>.self, forKey: .weekdays) ?? [2,3,4,5,6]
+        start = try c.decodeIfPresent(Int.self, forKey: .start) ?? 9 * 60
+        end = try c.decodeIfPresent(Int.self, forKey: .end) ?? 17 * 60
+        breaks = try c.decodeIfPresent([BreakTime].self, forKey: .breaks) ?? [BreakTime(start: 720, end: 780)]
+        timeZone = try c.decodeIfPresent(String.self, forKey: .timeZone) ?? TimeZone.current.identifier
+        rateUnit = try c.decodeIfPresent(String.self, forKey: .rateUnit) ?? "hour"
+        rateCents = try c.decodeIfPresent(Int64.self, forKey: .rateCents) ?? hourlyCents
+    }
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(hourlyCents, forKey: .hourlyCents)
+        try c.encode(rateCents, forKey: .rateCents)
+        try c.encode(rateUnit, forKey: .rateUnit)
+        try c.encode(weekdays, forKey: .weekdays)
+        try c.encode(start, forKey: .start)
+        try c.encode(end, forKey: .end)
+        try c.encode(breaks, forKey: .breaks)
+        try c.encode(timeZone, forKey: .timeZone)
+    }
     func validate() throws {
         guard hourlyCents > 0, hourlyCents <= 100_000_000 else { throw QuestError("Enter an hourly rate between $0.01 and $1,000,000.") }
         guard start >= 0, end <= 1439, start < end else { throw QuestError("The shift must start and end on the same day.") }
@@ -90,6 +139,23 @@ struct Product: Identifiable, Equatable {
             "NYC–Miami Nonstop Round Trip":"NYC ⇄ Miami"
         ]
         return labels[name] ?? name
+    }
+    var chineseName: String? {
+        switch id {
+        case "labubu": return "Labubu挂件"
+        case "babymonster": return "BABYMONSTER专辑"
+        case "jellycat": return "Jellycat玩偶"
+        case "duolingo": return "多邻国Super"
+        case "spotify": return "Spotify会员卡"
+        case "anker": return "安克充电宝"
+        case "stanley": return "Stanley杯"
+        case "dualsense": return "DualSense手柄"
+        case "weeknd": return "威肯演唱会门票"
+        case "gta6": return "GTA6光盘"
+        case "jacquemus": return "Jacquemus卡包"
+        case "miami": return "纽约⇄迈阿密机票"
+        default: return nil
+        }
     }
 }
 enum ProductCSV {
@@ -179,4 +245,18 @@ struct DemoClock {
     }
     func cents(at time: TimeInterval) -> Int64 { startingCents + Int64(((accumulated + (started.map { max(0,time-$0) } ?? 0)) * 200).rounded(.down)) }
 }
-func money(_ cents: Int64) -> String { String(format: "$%lld.%02lld", cents / 100, cents % 100) }
+enum MoneyRate {
+    /// 2026-11-26 美元兑人民币银行中间价：1 USD = 6.6634 CNY。
+    static let cnyPerUsd = 6.6634
+    static func cnyCents(fromUsdCents cents: Int64) -> Int64 {
+        Int64((Double(cents) * cnyPerUsd).rounded())
+    }
+    static func usdCents(fromCnyCents cents: Int64) -> Int64 {
+        max(1, Int64((Double(cents) / cnyPerUsd).rounded()))
+    }
+}
+func money(_ cents: Int64, symbol: String = "$") -> String {
+    let sign = cents < 0 ? "-" : ""
+    let value = abs(cents)
+    return String(format: "%@%@%lld.%02lld", sign, symbol, value / 100, value % 100)
+}
