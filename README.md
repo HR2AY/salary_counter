@@ -4,7 +4,7 @@ A small native macOS widget that turns your workday earnings into little wins.
 Built with SwiftUI + AppKit. Local only; no accounts, backend, or analytics.
 When [KuroCat](https://github.com/chanke17/KuroCat) is on screen, the card sits above the cat’s head. Otherwise it stays a floating panel.
 
-[Download v1.0.0](https://github.com/HR2AY/salary_counter/releases/tag/v1.0.0)
+[Latest release](https://github.com/HR2AY/salary_counter/releases/latest) · [v1.0.0](https://github.com/HR2AY/salary_counter/releases/tag/v1.0.0)
 
 <p>
   <img src="Screenshots/light-expanded.png" width="350" alt="Floating earnings widget" />
@@ -23,9 +23,8 @@ When [KuroCat](https://github.com/chanke17/KuroCat) is on screen, the card sits 
 
 ## Download & run
 
-Download the **macOS arm64 DMG** or **application ZIP** from [Releases](https://github.com/HR2AY/salary_counter/releases).
-Open the DMG and drag the app into Applications, or unzip the application.
-The application bundle is currently named `PaycheckQuest.app`; the widget itself has no app-name header.
+Download the **macOS arm64 DMG** or the **Windows x64** package from [Releases](https://github.com/HR2AY/salary_counter/releases/latest).
+On a Mac, open the DMG and drag **PaycheckQuest.app** into Applications. The widget itself has no app-name header.
 
 **Requirements:** Apple Silicon Mac, macOS 14 or newer.
 This is an **ad-hoc signed, non-notarized developer preview**, not a Developer ID-signed distribution.
