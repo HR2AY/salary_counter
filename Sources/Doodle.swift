@@ -8,7 +8,7 @@ struct Doodle: View {
     var size: CGFloat = 46
     let known = ["coffee","burger","ticket","game","sneaker","start","trophy"]
     private static let stickers: [String:NSImage] = {
-        let ids = ["labubu","babymonster","jellycat","spotify","duolingo","anker","stanley","dualsense","weeknd","gta6","jacquemus","miami"]
+        let ids = ["mixue","bilibili","bbq","labubu","lefit","babymonster","uniqlo","duolingo","anker","stanley","weeknd","gta6","jacquemus","miami"]
         return Dictionary(uniqueKeysWithValues: ids.compactMap { id in
             guard let url = Bundle.main.url(forResource:id,withExtension:"png",subdirectory:"Stickers"),
                   let source = CGImageSourceCreateWithURL(url as CFURL,nil),

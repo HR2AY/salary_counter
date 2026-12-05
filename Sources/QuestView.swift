@@ -1,5 +1,12 @@
 import SwiftUI
 
+enum QuestPalette {
+    static let cream = Color(red: 0.97, green: 0.94, blue: 0.88)
+    static let brown = Color(red: 0.28, green: 0.18, blue: 0.12)
+    static let dark = Color(red: 0.10, green: 0.13, blue: 0.12)
+    static let green = Color(red: 0.52, green: 0.91, blue: 0.73)
+}
+
 struct QuestView: View {
     @ObservedObject var model: QuestModel
     @Environment(\.colorScheme) var scheme
@@ -7,14 +14,14 @@ struct QuestView: View {
     @Environment(\.accessibilityReduceTransparency) var reduceTransparency
     var onControlRects: (([CGRect]) -> Void)? = nil
     @State var hover = false
-    var mint: Color { scheme == .dark ? Color(red:0.52,green:0.91,blue:0.73) : Color(red:0.10,green:0.43,blue:0.31) }
+    var mint: Color { scheme == .dark ? QuestPalette.green : QuestPalette.brown }
     var corner: CGFloat { model.perched ? 22 : (model.expanded ? 26 : 32) }
     var body: some View {
         let a = model.achievements
         ZStack {
             RoundedRectangle(cornerRadius:corner,style:.continuous)
-                .fill(scheme == .dark ? Color(red:0.10,green:0.13,blue:0.12) : Color(red:0.98,green:0.97,blue:0.94))
-            if !reduceTransparency {
+                .fill(scheme == .dark ? QuestPalette.dark : QuestPalette.cream)
+            if !reduceTransparency && scheme == .dark {
                 RoundedRectangle(cornerRadius:corner).fill(.ultraThinMaterial).opacity(0.28)
             }
             if model.perched {
@@ -54,7 +61,7 @@ struct QuestView: View {
                         } else { Text(model.rateText).font(.system(size:10)) }
                     }.foregroundStyle(.secondary).buttonStyle(.plain).font(.system(size:10))
                         .frame(height:22).overlay { routeDisclosure }
-                    if model.routeExpanded {
+                    if model.routeVisible {
                         VStack(spacing:10) {
                             Rectangle().fill(.primary.opacity(0.08)).frame(height:1)
                             HStack {
@@ -65,9 +72,10 @@ struct QuestView: View {
                             }.foregroundStyle(.secondary).frame(height:16)
                             MetroRouteView(products:model.viewProducts,income:model.viewIncome,mint:mint,format:model.text)
                         }.padding(.top,8)
-                            .transition(reduceMotion ? .opacity : .move(edge:.top).combined(with:.opacity))
+                            .transition(.opacity)
                     }
                 }.padding(.horizontal,22).padding(.vertical,18)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             } else {
                 HStack(spacing:12) {
                     Doodle(icon:a.previous?.icon ?? "start",emoji:a.previous?.emoji ?? "",size:38)
@@ -90,7 +98,7 @@ struct QuestView: View {
                     Text(model.celebrationCount > 1 ? model.t("解锁了 \(model.celebrationCount) 个目标！", "\(model.celebrationCount) goals unlocked!") : model.t("\(product.name) 已解锁！", "\(product.name) unlocked!")).font(.system(size:12,weight:.semibold)).lineLimit(1).minimumScaleFactor(0.7)
                     Image(systemName:"sparkles").foregroundStyle(mint)
                 }.padding(.horizontal,16).padding(.vertical,11)
-                    .background(scheme == .dark ? Color(red:0.16,green:0.22,blue:0.18) : Color(red:0.87,green:0.96,blue:0.88),in:Capsule())
+                    .background(scheme == .dark ? Color(red:0.16,green:0.22,blue:0.18) : QuestPalette.cream,in:Capsule())
                     .overlay(Capsule().stroke(mint.opacity(0.3),lineWidth:1))
                     .shadow(color:.black.opacity(0.12),radius:12,y:4)
                     .transition(reduceMotion ? .opacity : .scale(scale:0.85).combined(with:.opacity))
@@ -105,6 +113,7 @@ struct QuestView: View {
         .animation(reduceMotion ? nil : .spring(response:0.28,dampingFraction:0.8),value:model.celebration?.id)
         .coordinateSpace(name:"widget")
         .onPreferenceChange(ControlRectsKey.self) { onControlRects?($0) }
+        .foregroundStyle(scheme == .dark ? Color.primary : QuestPalette.brown)
         .preferredColorScheme(model.colorScheme)
     }
     func perchedCard(_ a: AchievementSnapshot) -> some View {
@@ -140,12 +149,13 @@ struct QuestView: View {
             if model.routeVisible {
                 Rectangle().fill(.primary.opacity(0.08)).frame(height:1)
                 MetroRouteView(products:model.viewProducts, income:model.viewIncome, mint:mint, format:model.text)
-                    .frame(width: CatAnchor.routeLayoutWidth, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(.opacity)
             }
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)
-        .frame(maxWidth:.infinity, maxHeight: model.routeVisible ? .infinity : nil, alignment:.top)
+        .frame(maxWidth:.infinity, maxHeight: .infinity, alignment:.top)
     }
     var control: some View {
         Button(action:model.toggleExpanded) {
@@ -276,7 +286,7 @@ private struct MetroRouteView: View {
                         let p = point(index,width:width)
                         let earned = income >= stop.cents
                         ZStack {
-                            Circle().fill(scheme == .dark ? Color(red:0.10,green:0.13,blue:0.12) : Color(red:0.98,green:0.97,blue:0.94))
+                            Circle().fill(scheme == .dark ? QuestPalette.dark : QuestPalette.cream)
                             Circle().stroke(earned ? mint : mint.opacity(0.28),lineWidth:2.5)
                         }.frame(width:12,height:12).position(p)
                         HStack(spacing:-9) {
@@ -295,7 +305,7 @@ private struct MetroRouteView: View {
                     }
                     ZStack {
                         Circle().fill(mint.opacity(0.12)).frame(width:56,height:56)
-                        Circle().fill(scheme == .dark ? Color(red:0.10,green:0.16,blue:0.13) : Color(red:0.98,green:0.99,blue:0.97)).frame(width:42,height:42)
+                        Circle().fill(scheme == .dark ? Color(red:0.10,green:0.16,blue:0.13) : QuestPalette.cream).frame(width:42,height:42)
                         Circle().stroke(mint,lineWidth:3).frame(width:42,height:42)
                         Text("NOW").font(.system(size:8,weight:.heavy,design:.rounded)).tracking(0.6).foregroundStyle(mint)
                     }.shadow(color:mint.opacity(0.15),radius:5,y:1)

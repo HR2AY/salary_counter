@@ -10,7 +10,7 @@ import AppKit
     @Published var demo = false
     @Published var paused = false
     @Published var routeExpanded = UserDefaults.standard.bool(forKey:"routeExpanded")
-    /// Stays up through the collapse so the route can be clipped away instead of reflowed.
+    /// The route is mounted only after the window finishes expanding.
     @Published var routeVisible = UserDefaults.standard.bool(forKey:"routeExpanded")
     @Published var expanded = UserDefaults.standard.object(forKey: "expanded") as? Bool ?? true
     @Published var perched = false
@@ -18,7 +18,7 @@ import AppKit
     @Published var celebration: Product?
     @Published var celebrationCount = 1
     @Published var error: String?
-    @Published var appearance = UserDefaults.standard.string(forKey: "appearance") ?? "system"
+    @Published var appearance = UserDefaults.standard.string(forKey: "appearance") == "light" ? "light" : "dark"
     var onResize: (() -> Void)?
     var clock = DemoClock()
     var timer: Timer?
@@ -27,23 +27,19 @@ import AppKit
     private var celebrationTask: Task<Void, Never>?
     let directory: URL
     var productURL: URL { directory.appendingPathComponent("products.csv") }
-    var usesCNY: Bool { !english }
-    func displayCents(fromUsd cents: Int64) -> Int64 { usesCNY ? MoneyRate.cnyCents(fromUsdCents: cents) : cents }
-    func storeCents(fromDisplay cents: Int64) -> Int64 { usesCNY ? MoneyRate.usdCents(fromCnyCents: cents) : cents }
-    func text(_ displayCents: Int64) -> String { money(displayCents, symbol: usesCNY ? "¥" : "$") }
-    var viewIncome: Int64 { displayCents(fromUsd: income) }
+    func text(_ cents: Int64) -> String { money(cents) }
+    var viewIncome: Int64 { income }
     /// Chinese milestones are priced in CNY. GTA6 光盘 is the last goal; the two pricier items are omitted.
     var viewProducts: [Product] {
         let source: [Product]
-        if usesCNY, let cap = products.first(where: { $0.id == "gta6" })?.cents {
+        if !english, let cap = products.first(where: { $0.id == "gta6" })?.cents {
             source = products.filter { $0.cents <= cap }
         } else {
             source = products
         }
         return source.map { item in
             var copy = item
-            copy.cents = displayCents(fromUsd: item.cents)
-            if usesCNY, let name = item.chineseName { copy.name = name }
+            if !english, let name = item.chineseName { copy.name = name }
             return copy
         }
     }
@@ -131,23 +127,18 @@ import AppKit
     func stopDemo() { demo = false; paused = false; celebration = nil; tick(celebrate: false) }
     func toggleRoute() {
         routeExpanded.toggle()
-        if routeExpanded { routeVisible = true }
+        routeVisible = false
         UserDefaults.standard.set(routeExpanded, forKey:"routeExpanded")
         onResize?()
     }
-    func toggleExpanded() { expanded.toggle(); UserDefaults.standard.set(expanded, forKey: "expanded"); onResize?() }
+    func toggleExpanded() { routeVisible = false; expanded.toggle(); UserDefaults.standard.set(expanded, forKey: "expanded"); onResize?() }
     func setAppearance(_ value: String) { appearance = value; UserDefaults.standard.set(value, forKey: "appearance") }
     func t(_ zh: String, _ en: String) -> String { english ? en : zh }
     var rateText: String {
-        let amount = text(displayCents(fromUsd: schedule.rateCents))
-        switch schedule.rateUnit {
-        case "second": return t("每秒 \(amount)", "\(amount)/sec")
-        case "minute": return t("每分钟 \(amount)", "\(amount)/min")
-        case "day": return t("每天 \(amount)", "\(amount)/day")
-        case "month": return t("每月 \(amount)", "\(amount)/mo")
-        default: return t("每小时 \(amount)", "\(amount)/hr")
-        }
+        let amount = text(schedule.rateCents)
+        return t("每天 \(amount)", "\(amount)/day")
     }
+
     var statusText: String {
         if demo { return paused ? t("演示已暂停", "Demo paused") : t("演示中", "Demo running") }
         switch status {

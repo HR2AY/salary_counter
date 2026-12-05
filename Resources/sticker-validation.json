@@ -1,9 +1,37 @@
 [
   {
     "alphaInfo" : 3,
+    "file" : "mixue.png",
+    "height" : 1254,
+    "id" : "mixue",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "bilibili.png",
+    "height" : 1254,
+    "id" : "bilibili",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "bbq.png",
+    "height" : 1254,
+    "id" : "bbq",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
     "file" : "labubu.png",
     "height" : 1254,
     "id" : "labubu",
+    "width" : 1254
+  },
+  {
+    "alphaInfo" : 3,
+    "file" : "lefit.png",
+    "height" : 1254,
+    "id" : "lefit",
     "width" : 1254
   },
   {
@@ -15,9 +43,9 @@
   },
   {
     "alphaInfo" : 3,
-    "file" : "jellycat.png",
+    "file" : "uniqlo.png",
     "height" : 1254,
-    "id" : "jellycat",
+    "id" : "uniqlo",
     "width" : 1254
   },
   {
@@ -25,13 +53,6 @@
     "file" : "duolingo.png",
     "height" : 1254,
     "id" : "duolingo",
-    "width" : 1254
-  },
-  {
-    "alphaInfo" : 3,
-    "file" : "spotify.png",
-    "height" : 1254,
-    "id" : "spotify",
     "width" : 1254
   },
   {
@@ -46,13 +67,6 @@
     "file" : "stanley.png",
     "height" : 1254,
     "id" : "stanley",
-    "width" : 1254
-  },
-  {
-    "alphaInfo" : 3,
-    "file" : "dualsense.png",
-    "height" : 1254,
-    "id" : "dualsense",
     "width" : 1254
   },
   {

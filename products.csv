@@ -1,13 +1,15 @@
-id,name,price_usd,emoji,icon
-labubu,Labubu / Crybaby Charm,18.50,🧸,labubu
-babymonster,BABYMONS7ER Mini Album,25.00,💿,babymonster
-jellycat,Jellycat Amuseables,31.50,🧸,jellycat
-duolingo,Duolingo Super,46.00,🦉,duolingo
-spotify,Spotify Premium Gift Card (3–6 mo),49.50,🎵,spotify
-anker,Anker MagGo Power Bank,50.00,🔋,anker
-stanley,Stanley Quencher 40 oz,50.00,🥤,stanley
-dualsense,Sony DualSense Controller,59.00,🎮,dualsense
-weeknd,The Weeknd Concert Ticket,67.00,🎟️,weeknd
-gta6,GTA VI PS5 Disc,79.99,💿,gta6
-jacquemus,Jacquemus Cuerda Cardholder,127.00,👛,jacquemus
-miami,NYC–Miami Nonstop Round Trip,226.50,✈️,miami
+id,name,price_cny,emoji,icon
+mixue,蜜雪冰城柠檬水,5.00,🍋,mixue
+bilibili,哔哩哔哩大会员,15.00,📺,bilibili
+bbq,烤肉自助,65.00,🥩,bbq
+labubu,Labubu / Crybaby Charm,123.27,🧸,labubu
+lefit,乐刻健身月卡,135.00,💪,lefit
+babymonster,BABYMONS7ER Mini Album,166.59,💿,babymonster
+uniqlo,优衣库摇粒绒外套,200.00,🧥,uniqlo
+duolingo,Duolingo Super,306.52,🦉,duolingo
+anker,Anker MagGo Power Bank,333.17,🔋,anker
+stanley,Stanley Quencher 40 oz,333.17,🥤,stanley
+weeknd,The Weeknd Concert Ticket,446.45,🎟️,weeknd
+gta6,GTA VI PS5 Disc,533.01,💿,gta6
+jacquemus,Jacquemus Cuerda Cardholder,846.25,👛,jacquemus
+miami,NYC–Miami Nonstop Round Trip,1509.26,✈️,miami

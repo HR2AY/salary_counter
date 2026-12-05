@@ -6,11 +6,8 @@ struct BreakTime: Codable, Equatable, Identifiable {
     var end: Int
 }
 struct WorkSchedule: Codable, Equatable {
-    var hourlyCents: Int64 = 2500
-    /// Amount the user typed, in `rateUnit` (cents). Older saves only have `hourlyCents`.
-    var rateCents: Int64 = 2500
-    /// second, minute, hour, day, or month.
-    var rateUnit: String = "hour"
+    /// Daily take-home pay in CNY fen.
+    var rateCents: Int64 = 116_610
     var weekdays: Set<Int> = [2,3,4,5,6]
     var start = 9 * 60
     var end = 17 * 60
@@ -20,41 +17,44 @@ struct WorkSchedule: Codable, Equatable {
         let rest = breaks.reduce(0) { $0 + max(0, $1.end - $1.start) }
         return max(0, end - start - rest)
     }
-    /// Keeps the live counter on an hourly rate derived from the chosen unit.
-    mutating func syncHourlyRate() {
-        let amount = Double(rateCents)
-        let dayHours = Double(paidMinutes) / 60
-        let monthHours = dayHours * Double(max(weekdays.count, 1)) * 52 / 12
-        let hourly: Double
-        switch rateUnit {
-        case "second": hourly = amount * 3600
-        case "minute": hourly = amount * 60
-        case "day": hourly = dayHours > 0 ? amount / dayHours : amount
-        case "month": hourly = monthHours > 0 ? amount / monthHours : amount
-        default: hourly = amount
-        }
-        hourlyCents = max(1, Int64(hourly.rounded()))
-    }
     private enum CodingKeys: String, CodingKey {
-        case hourlyCents, rateCents, rateUnit, weekdays, start, end, breaks, timeZone
+        case hourlyCents, rateCents, rateUnit, currency, weekdays, start, end, breaks, timeZone
     }
     init() {}
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        hourlyCents = try c.decodeIfPresent(Int64.self, forKey: .hourlyCents) ?? 2500
         weekdays = try c.decodeIfPresent(Set<Int>.self, forKey: .weekdays) ?? [2,3,4,5,6]
         start = try c.decodeIfPresent(Int.self, forKey: .start) ?? 9 * 60
         end = try c.decodeIfPresent(Int.self, forKey: .end) ?? 17 * 60
         breaks = try c.decodeIfPresent([BreakTime].self, forKey: .breaks) ?? [BreakTime(start: 720, end: 780)]
         timeZone = try c.decodeIfPresent(String.self, forKey: .timeZone) ?? TimeZone.current.identifier
-        rateUnit = try c.decodeIfPresent(String.self, forKey: .rateUnit) ?? "hour"
-        rateCents = try c.decodeIfPresent(Int64.self, forKey: .rateCents) ?? hourlyCents
+        let amount = try c.decodeIfPresent(Int64.self, forKey: .rateCents)
+            ?? c.decodeIfPresent(Int64.self, forKey: .hourlyCents) ?? 2500
+        let currency = try c.decodeIfPresent(String.self, forKey: .currency)
+        if currency == "CNY" {
+            rateCents = amount
+        } else {
+            // Earlier versions stored USD and allowed several pay periods.
+            let unit = try c.decodeIfPresent(String.self, forKey: .rateUnit) ?? "hour"
+            let daily: Double
+            switch unit {
+            case "second": daily = Double(amount) * Double(paidMinutes) * 60
+            case "minute": daily = Double(amount) * Double(paidMinutes)
+            case "day": daily = Double(amount)
+            case "month": daily = Double(amount) * 12 / (Double(max(weekdays.count, 1)) * 52)
+            default: daily = Double(amount) * Double(paidMinutes) / 60
+            }
+            guard daily.isFinite, daily > 0, daily <= 100_000_000 else {
+                throw QuestError("原工资金额超出范围，请重新设置日薪。")
+            }
+            rateCents = Int64((daily * MoneyRate.cnyPerUsd).rounded())
+        }
     }
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
-        try c.encode(hourlyCents, forKey: .hourlyCents)
         try c.encode(rateCents, forKey: .rateCents)
-        try c.encode(rateUnit, forKey: .rateUnit)
+        try c.encode("day", forKey: .rateUnit)
+        try c.encode("CNY", forKey: .currency)
         try c.encode(weekdays, forKey: .weekdays)
         try c.encode(start, forKey: .start)
         try c.encode(end, forKey: .end)
@@ -62,14 +62,15 @@ struct WorkSchedule: Codable, Equatable {
         try c.encode(timeZone, forKey: .timeZone)
     }
     func validate() throws {
-        guard hourlyCents > 0, hourlyCents <= 100_000_000 else { throw QuestError("Enter an hourly rate between $0.01 and $1,000,000.") }
-        guard start >= 0, end <= 1439, start < end else { throw QuestError("The shift must start and end on the same day.") }
+        guard rateCents > 0, rateCents <= 100_000_000 else { throw QuestError("每日工资须在 ¥0.01 至 ¥1,000,000 之间。") }
+        guard start >= 0, end <= 1439, start < end else { throw QuestError("上班时间须早于下班时间，且在同一天内。") }
         guard TimeZone(identifier: timeZone) != nil else { throw QuestError("Invalid time zone.") }
         var last = start
         for b in breaks.sorted(by: { $0.start < $1.start }) {
-            guard b.start >= last, b.end > b.start, b.end <= end else { throw QuestError("Breaks must be inside the shift and cannot overlap.") }
+            guard b.start >= last, b.end > b.start, b.end <= end else { throw QuestError("休息时段须在上下班时间内，且不能重叠。") }
             last = b.end
         }
+        guard paidMinutes > 0 else { throw QuestError("每天须保留至少一分钟的计薪时间。") }
     }
 }
 struct QuestError: LocalizedError { let message: String; init(_ s: String) { message = s }; var errorDescription: String? { message } }
@@ -77,6 +78,7 @@ struct PaidInterval { var start: Date; var end: Date }
 struct IncomeSnapshot {
     var cents: Int64
     var earnedMilliseconds: Int64
+    var totalMilliseconds: Int64
     var status: String
     var remaining: [PaidInterval]
     var day: Date
@@ -90,7 +92,7 @@ enum IncomeCalculator {
             cal.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: day, matchingPolicy: .nextTime, repeatedTimePolicy: .first)!
         }
         guard s.weekdays.contains(cal.component(.weekday, from: now)) else {
-            return .init(cents: 0, earnedMilliseconds: 0, status: "Day off", remaining: [], day: day)
+            return .init(cents: 0, earnedMilliseconds: 0, totalMilliseconds: 0, status: "Day off", remaining: [], day: day)
         }
         var pieces: [PaidInterval] = []
         var cursor = s.start
@@ -104,11 +106,14 @@ enum IncomeCalculator {
         }
         let status = now < date(s.start) ? "Shift starts soon" : now >= date(s.end) ? "Shift complete" : pieces.contains(where: { now >= $0.start && now < $0.end }) ? "On the clock" : "On a break"
         let remaining = pieces.filter { $0.end > now }.map { PaidInterval(start: max(now, $0.start), end: $0.end) }
-        return .init(cents: milliseconds * s.hourlyCents / 3_600_000, earnedMilliseconds: milliseconds, status: status, remaining: remaining, day: day)
+        let totalMilliseconds = pieces.reduce(Int64(0)) { $0 + Int64(($1.end.timeIntervalSince($1.start) * 1000).rounded(.down)) }
+        let cents = totalMilliseconds > 0 ? milliseconds * s.rateCents / totalMilliseconds : 0
+        return .init(cents: cents, earnedMilliseconds: milliseconds, totalMilliseconds: totalMilliseconds, status: status, remaining: remaining, day: day)
     }
     static func eta(targetCents: Int64, snapshot: IncomeSnapshot, schedule: WorkSchedule) -> Date? {
         // Solve against unrounded earnings, rather than adding a rounded balance.
-        let neededMS = (targetCents * 3_600_000 + schedule.hourlyCents - 1) / schedule.hourlyCents
+        guard targetCents >= 0, targetCents <= schedule.rateCents, schedule.rateCents > 0, snapshot.totalMilliseconds > 0 else { return nil }
+        let neededMS = (targetCents * snapshot.totalMilliseconds + schedule.rateCents - 1) / schedule.rateCents
         var seconds = Double(max(0, neededMS - snapshot.earnedMilliseconds)) / 1000
         for interval in snapshot.remaining {
             let duration = interval.end.timeIntervalSince(interval.start)
@@ -128,10 +133,7 @@ struct Product: Identifiable, Equatable {
         let labels = [
             "Labubu / Crybaby Charm":"Labubu / Crybaby",
             "BABYMONS7ER Mini Album":"BABYMONS7ER",
-            "Jellycat Amuseables":"Jellycat Plush",
-            "Spotify Premium Gift Card (3–6 mo)":"Spotify Premium",
             "Anker MagGo Power Bank":"Anker MagGo",
-            "Sony DualSense Controller":"Sony DualSense",
             "Stanley Quencher 40 oz":"Stanley 40 oz",
             "The Weeknd Concert Ticket":"The Weeknd",
             "GTA VI PS5 Disc":"GTA VI · PS5",
@@ -142,14 +144,16 @@ struct Product: Identifiable, Equatable {
     }
     var chineseName: String? {
         switch id {
+        case "mixue": return "蜜雪冰城柠檬水"
+        case "bilibili": return "哔哩哔哩大会员"
+        case "bbq": return "烤肉自助"
         case "labubu": return "Labubu挂件"
+        case "lefit": return "乐刻健身月卡"
         case "babymonster": return "BABYMONSTER专辑"
-        case "jellycat": return "Jellycat玩偶"
+        case "uniqlo": return "优衣库摇粒绒外套"
         case "duolingo": return "多邻国Super"
-        case "spotify": return "Spotify会员卡"
         case "anker": return "安克充电宝"
         case "stanley": return "Stanley杯"
-        case "dualsense": return "DualSense手柄"
         case "weeknd": return "威肯演唱会门票"
         case "gta6": return "GTA6光盘"
         case "jacquemus": return "Jacquemus卡包"
@@ -160,19 +164,21 @@ struct Product: Identifiable, Equatable {
 }
 enum ProductCSV {
     static let example = """
-    id,name,price_usd,emoji,icon
-    labubu,Labubu / Crybaby Charm,18.50,🧸,labubu
-    babymonster,BABYMONS7ER Mini Album,25.00,💿,babymonster
-    jellycat,Jellycat Amuseables,31.50,🧸,jellycat
-    duolingo,Duolingo Super,46.00,🦉,duolingo
-    spotify,Spotify Premium Gift Card (3–6 mo),49.50,🎵,spotify
-    anker,Anker MagGo Power Bank,50.00,🔋,anker
-    stanley,Stanley Quencher 40 oz,50.00,🥤,stanley
-    dualsense,Sony DualSense Controller,59.00,🎮,dualsense
-    weeknd,The Weeknd Concert Ticket,67.00,🎟️,weeknd
-    gta6,GTA VI PS5 Disc,79.99,💿,gta6
-    jacquemus,Jacquemus Cuerda Cardholder,127.00,👛,jacquemus
-    miami,NYC–Miami Nonstop Round Trip,226.50,✈️,miami
+    id,name,price_cny,emoji,icon
+    mixue,蜜雪冰城柠檬水,5.00,🍋,mixue
+    bilibili,哔哩哔哩大会员,15.00,📺,bilibili
+    bbq,烤肉自助,65.00,🥩,bbq
+    labubu,Labubu / Crybaby Charm,123.27,🧸,labubu
+    lefit,乐刻健身月卡,135.00,💪,lefit
+    babymonster,BABYMONS7ER Mini Album,166.59,💿,babymonster
+    uniqlo,优衣库摇粒绒外套,200.00,🧥,uniqlo
+    duolingo,Duolingo Super,306.52,🦉,duolingo
+    anker,Anker MagGo Power Bank,333.17,🔋,anker
+    stanley,Stanley Quencher 40 oz,333.17,🥤,stanley
+    weeknd,The Weeknd Concert Ticket,446.45,🎟️,weeknd
+    gta6,GTA VI PS5 Disc,533.01,💿,gta6
+    jacquemus,Jacquemus Cuerda Cardholder,846.25,👛,jacquemus
+    miami,NYC–Miami Nonstop Round Trip,1509.26,✈️,miami
     """ + "\n"
     static func parse(_ text: String) throws -> [Product] {
         // RFC-style quoted fields, escaped quotes and multiline UTF-8 names.
@@ -199,7 +205,8 @@ enum ProductCSV {
         }
         guard !quoted else { throw QuestError("Line \(rowLine): unclosed quote.") }
         row.append(field); if !row.allSatisfy({ $0.isEmpty }) { rows.append((rowLine,row)) }
-        guard let header = rows.first, header.1 == ["id","name","price_usd","emoji","icon"] else { throw QuestError("Line 1: expected id,name,price_usd,emoji,icon.") }
+        guard let header = rows.first, [ ["id","name","price_usd","emoji","icon"], ["id","name","price_cny","emoji","icon"] ].contains(header.1) else { throw QuestError("Line 1: expected id,name,price_cny,emoji,icon.") }
+        let legacyUSD = header.1[2] == "price_usd"
         var ids = Set<String>(); var products: [Product] = []
         for (n, r) in rows.dropFirst() {
             guard r.count == 5 else { throw QuestError("Line \(n): expected 5 columns.") }
@@ -207,11 +214,11 @@ enum ProductCSV {
             let name = r[1].trimmingCharacters(in: .whitespacesAndNewlines)
             guard !id.isEmpty, !name.isEmpty, name.count <= 80 else { throw QuestError("Line \(n): ID and name are required; name limit is 80 characters.") }
             guard r[2].range(of: #"^\d+(\.\d{1,2})?$"#, options: .regularExpression) != nil,
-                  let decimal = Decimal(string: r[2], locale: Locale(identifier: "en_US_POSIX")) else { throw QuestError("Line \(n): price must be positive USD with at most 2 decimals.") }
+                  let decimal = Decimal(string: r[2], locale: Locale(identifier: "en_US_POSIX")) else { throw QuestError("Line \(n): price must be a positive amount with at most 2 decimals.") }
             let cents = NSDecimalNumber(decimal: decimal * 100).int64Value
             guard cents > 0, cents <= 100_000_000 else { throw QuestError("Line \(n): price is out of range.") }
             guard ids.insert(id).inserted else { throw QuestError("Line \(n): duplicate ID.") }
-            products.append(.init(id: id, name: name, cents: cents, emoji: r[3], icon: r[4]))
+            products.append(.init(id: id, name: name, cents: legacyUSD ? MoneyRate.cnyCents(fromUsdCents: cents) : cents, emoji: r[3], icon: r[4]))
         }
         guard !products.isEmpty else { throw QuestError("Line 2: add at least one product.") }
         return products.enumerated().sorted { $0.element.cents == $1.element.cents ? $0.offset < $1.offset : $0.element.cents < $1.element.cents }.map(\.element)
@@ -251,11 +258,9 @@ enum MoneyRate {
     static func cnyCents(fromUsdCents cents: Int64) -> Int64 {
         Int64((Double(cents) * cnyPerUsd).rounded())
     }
-    static func usdCents(fromCnyCents cents: Int64) -> Int64 {
-        max(1, Int64((Double(cents) / cnyPerUsd).rounded()))
-    }
+
 }
-func money(_ cents: Int64, symbol: String = "$") -> String {
+func money(_ cents: Int64, symbol: String = "¥") -> String {
     let sign = cents < 0 ? "-" : ""
     let value = abs(cents)
     return String(format: "%@%@%lld.%02lld", sign, symbol, value / 100, value % 100)

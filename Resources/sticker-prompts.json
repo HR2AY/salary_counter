@@ -3,20 +3,32 @@
   "style": "Use case: stylized-concept. Create ONE premium die-cut sticker asset for a sophisticated native macOS app. Subject: [SUBJECT] Style: hand-drawn editorial gouache illustration, confident slightly imperfect charcoal contour, subtle paper-like texture within the object, soft pastel color blocking, charming accurate recognizable silhouette, refined indie stationery collectible, NOT glossy 3D and NOT photorealistic. Thick ivory-white die-cut border around the silhouette, tiny gentle contact shadow only. Center entire sticker in a square canvas, fill 78 percent with 11 percent clear padding on every side. No extra decorations outside the sticker, no price, no explanatory caption, no sheet, no multiple variants, no watermark. Background must be genuinely transparent alpha. It must remain legible at 50px; favor simple forms, use only minimal large brand text specified. Consistent sticker family.",
   "subjects": [
     [
+      "mixue",
+      "Mixue Ice Cream & Tea fresh iced lemonade (蜜雪冰城柠檬水): one slightly tilted clear tall plastic cup filled with pale sunny-yellow lemonade, ice cubes and fresh yellow lemon slices, flat sealed lid with signature red straw, red-and-white cup band with cute crowned Snow King snowman icon and crisp red MIXUE lettering."
+    ],
+    [
+      "bilibili",
+      "Bilibili Big VIP membership (哔哩哔哩大会员): one slightly tilted rounded sakura-pink membership card with Bilibili cute white-and-pink little TV mascot with two tilted antennas winking and peeking over the top edge, bold cream 大会员 badge and clean bilibili lettering, tiny gold crown and pastel sparkles."
+    ],
+    [
+      "bbq",
+      "All-you-can-eat charcoal BBQ buffet (烤肉自助): three-quarter top view of a round dark charcoal tabletop grill grate with subtle glowing coral-orange embers, sizzling marbled pork belly and beef slices with sear marks, a curled pink shrimp, shiitake mushroom, green scallion ring, silver metal BBQ tongs tucked on the right, and two compact wisps of steam."
+    ],
+    [
       "labubu",
       "POP MART Labubu / Crybaby bag charm: one beige furry rabbit-eared Labubu pendant with mischievous toothy smile, peach face, oversized head, tiny feet and silver keyring above. Choose Labubu as representative for the combined product."
+    ],
+    [
+      "lefit",
+      "LeFit 24H monthly gym pass (乐刻健身月卡): one slightly tilted rounded buttercup-yellow gym membership card with bold charcoal LEFIT lettering, dark pill badge reading 24H · 月卡, sporty diagonal stripe accents, and a chunky slate-charcoal and soft-coral hex dumbbell overlapping the bottom-right corner."
     ],
     [
       "babymonster",
       "BABYMONSTER BABYMONS7ER first mini album: a slightly tilted square silver-white album case with dark metallic gothic BABYMONS7ER lettering, pink-red accent and small compact disc peeking behind. No people."
     ],
     [
-      "jellycat",
-      "Jellycat Amuseables plush: an adorable caramel-brown oval coffee bean plush with soft fuzzy seam down center, two black bead eyes, little smile, tiny corduroy legs. One plush."
-    ],
-    [
-      "spotify",
-      "Spotify Premium gift card: one slightly tilted emerald-green rectangular gift card with black circular Spotify wave mark, simple PREMIUM lettering, a small musical note charm tucked beside it."
+      "uniqlo",
+      "Uniqlo fluffy yarn fleece full-zip jacket (优衣库摇粒绒外套): cozy front view of a soft muted olive-sage green plush fleece full-zip jacket with fuzzy gouache brush texture, slightly unzipped stand-up collar revealing a tiny red square Uniqlo neck label, full vertical center zipper with pull tab, elastic cuffs and hem, and two side slant pockets."
     ],
     [
       "duolingo",
@@ -29,10 +41,6 @@
     [
       "stanley",
       "Stanley Quencher H2.0 40 oz tumbler: one blush-pink tall tapered cup with large side handle, gray lid, transparent long straw and small STANLEY wordmark. Recognizable giant tumbler silhouette."
-    ],
-    [
-      "dualsense",
-      "Sony PS5 DualSense controller: one white ergonomic gamepad with black central lower panel, two symmetric black analog sticks, white central touchpad with pale blue edge, D-pad left and four symbol buttons right. Three-quarter front view."
     ],
     [
       "weeknd",
